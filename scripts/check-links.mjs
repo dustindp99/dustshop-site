@@ -5,6 +5,9 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ORIGIN = "https://dustshop.dev";
+const OWN_ADDRESS = /^https?:\/\/dustshop\.dev(\/|$)/;
+// Cloudflare reads these files and doesn't serve them.
+const NOT_SERVED = ["_headers", "_redirects"];
 
 /** Returns { pages, links, problems } for the site in `root`. */
 export function checkLinks(root) {
@@ -28,7 +31,7 @@ export function checkLinks(root) {
       continue;
     }
     const url = new URL(link, `${ORIGIN}/${file}`);
-    if (url.origin !== ORIGIN) continue;
+    if (!OWN_ADDRESS.test(url.href)) continue;
     checked++;
 
     const target = resolve(root, decodeURIComponent(url.pathname));
@@ -47,13 +50,13 @@ function resolve(root, path) {
   const name = path.replace(/^\/+|\/+$/g, "");
   return [name, `${name}.html`, join(name, "index.html")].find((candidate) => {
     const full = join(root, candidate);
-    return candidate && existsSync(full) && statSync(full).isFile();
+    return candidate && !NOT_SERVED.includes(candidate) && existsSync(full) && statSync(full).isFile();
   });
 }
 
 // The HTML is validated first, so attribute values are always in double quotes.
 function attributes(html, names) {
-  const tags = html.replace(/<!--.*?-->/gs, "").match(/<[a-z][^>]*>/gi) ?? [];
+  const tags = html.replace(/<!--.*?-->/gs, "").match(/<[a-z](?:"[^"]*"|[^">])*>/gi) ?? [];
   const pattern = new RegExp(`\\s(${names})="([^"]*)"`, "gi");
   return tags.flatMap((tag) =>
     [...tag.matchAll(pattern)].map(([, name, value]) => ({
@@ -67,7 +70,7 @@ function htmlLinks(html) {
   return attributes(html, "href|src|srcset|content").flatMap(({ name, value }) => {
     if (name === "srcset") return value.split(",").map((part) => part.trim().split(/\s+/)[0]);
     // `content` is mostly plain text. Only the site's own addresses in it are links.
-    if (name === "content") return value.startsWith(`${ORIGIN}/`) ? [value] : [];
+    if (name === "content") return OWN_ADDRESS.test(value) ? [value] : [];
     return [value];
   });
 }

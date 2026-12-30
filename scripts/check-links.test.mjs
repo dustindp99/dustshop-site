@@ -48,6 +48,27 @@ test("reports a missing share image given as a full address", (t) => {
   assert.equal(problems.length, 1);
 });
 
+test("reads the whole tag when an attribute contains >", (t) => {
+  const { problems } = check(t, { "index.html": `<a title="a > b" href="/gone">1</a>` });
+  assert.equal(problems.length, 1);
+});
+
+test("treats http addresses of the site as internal", (t) => {
+  const { problems } = check(t, {
+    "index.html": `<a href="http://dustshop.dev/gone">1</a> <meta property="og:image" content="http://dustshop.dev/gone.png">`,
+  });
+  assert.equal(problems.length, 2);
+});
+
+test("reports links to Cloudflare's settings files, which are not served", (t) => {
+  const { problems } = check(t, {
+    "index.html": `<a href="/_headers">1</a> <a href="/_redirects">2</a>`,
+    _headers: "",
+    _redirects: "",
+  });
+  assert.equal(problems.length, 2);
+});
+
 test("leaves other sites, comments and plain text alone", (t) => {
   const { links, problems } = check(t, {
     "index.html": `
