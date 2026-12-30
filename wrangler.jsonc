@@ -1,0 +1,18 @@
+// The site in site/, served as static files by Cloudflare at dustshop.dev.
+// `npm run dev` previews it locally; `npm run deploy` publishes it.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dustshop-site",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./site",
+    // Unknown paths get site/404.html.
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash"
+  },
+  // www.dustshop.dev is redirected by a rule in Cloudflare's dashboard (see README.md).
+  "routes": [{ "pattern": "dustshop.dev", "custom_domain": true }],
+  // No *.workers.dev address: the site only lives on its own domain.
+  "workers_dev": false,
+  "preview_urls": false
+}
