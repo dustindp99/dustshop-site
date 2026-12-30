@@ -1,0 +1,16 @@
+{
+  "name": "dustshop-site",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "npm run check:html && npm run check:links && npm test",
+    "check:html": "html-validate \"site/**/*.html\"",
+    "check:links": "node scripts/check-links.mjs site",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "html-validate": "^11.30.0",
+    "wrangler": "^4.177.0"
+  }
+}
